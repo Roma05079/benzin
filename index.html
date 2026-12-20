@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>АЗС «Бензин»: заправка и магазин</title>
+<meta name="claude:search" content="Игра-симулятор автозаправки с двумя режимами. В режиме заправки вводишь номер машины и остаток бензина, видишь сколько нужно долить, и бак медленно наполняется до надписи MAX. В режиме магазина выбираешь товары по разделам и нажимаешь оплату, чтобы чек пропал. Тёмный стиль в цветах АЗС.">
+<style>
+:root{--bg:#14161a;--card:#1f2329;--line:#343a43;--tx:#f4f4f4;--mut:#9aa3ad;--y:#ffc400;--r:#e5322d;--g:#2fbf71;color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--tx);font:16px/1.3 -apple-system,"Segoe UI",Roboto,Arial,sans-serif;display:flex;flex-direction:column;overflow:hidden}
+button,input{font:inherit}
+.top{background:repeating-linear-gradient(135deg,var(--y) 0 18px,#111 18px 36px);padding:6px 0}
+.top div{background:var(--r);color:#fff;font-weight:800;font-size:20px;padding:8px 14px;display:flex;justify-content:space-between;align-items:center}
+.tabs{display:flex;gap:8px;padding:10px 12px}
+.tab{flex:1;border:2px solid var(--line);background:var(--card);color:var(--tx);border-radius:12px;padding:12px;font-weight:700;font-size:17px}
+.tab.on{background:var(--y);color:#111;border-color:var(--y)}
+main{flex:1;overflow:auto;padding:0 12px 16px}
+.card{background:var(--card);border-radius:16px;padding:14px;margin-bottom:12px}
+label{display:block;color:var(--mut);font-size:14px;margin:10px 0 4px}
+input{width:100%;padding:12px;border-radius:10px;border:2px solid var(--line);background:#101215;color:var(--tx);font-size:20px}
+input:focus{outline:none;border-color:var(--y)}
+#plate{text-transform:uppercase;text-align:center;font-weight:800;letter-spacing:.08em;background:#fff;color:#111;border:3px solid #111}
+.fuels{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.fuel{border:2px solid var(--line);background:#101215;color:var(--tx);border-radius:10px;padding:10px 2px;font-weight:700}
+.fuel small{display:block;color:var(--mut);font-weight:400;font-size:12px}
+.fuel.on{border-color:var(--y);background:#3a3000}
+.need{margin-top:14px;text-align:center;background:#101215;border-radius:12px;padding:12px;border:2px dashed var(--y)}
+.need b{display:block;font-size:40px;color:var(--y)}
+.btn{width:100%;border:0;border-radius:12px;padding:15px;font-weight:800;font-size:18px;background:var(--y);color:#111;margin-top:12px}
+.btn:disabled{opacity:.35}
+.btn.g{background:var(--g);color:#fff}
+.err{color:#ff8a85;min-height:20px;margin-top:8px;text-align:center}
+.fill{position:fixed;inset:0;background:var(--bg);z-index:5;display:none;flex-direction:column;padding:env(safe-area-inset-top,0px) 14px calc(env(safe-area-inset-bottom,0px) + 14px)}
+.fill.on{display:flex}
+.fill h2{margin:12px 0 0;text-align:center}
+.fbody{flex:1;display:flex;gap:16px;align-items:stretch;min-height:0;padding:12px 0}
+.tank{width:38%;max-width:200px;margin-left:auto;border:4px solid #888;border-radius:14px;position:relative;overflow:hidden;background:#0c0e10}
+#lvl{position:absolute;left:0;right:0;bottom:0;height:0;background:linear-gradient(#ffd84d,#e69a00)}
+#lvl::before{content:"";position:absolute;left:0;right:0;top:-6px;height:12px;background:#ffe27a;border-radius:50%;animation:w 1s ease-in-out infinite alternate}
+@keyframes w{to{transform:translateX(8px) scaleX(1.05)}}
+.tank i{position:absolute;right:6px;width:14px;height:2px;background:#fff6}
+.info{flex:1;display:flex;flex-direction:column;justify-content:center;gap:6px;margin-right:auto}
+.info .pl{align-self:flex-start;background:#fff;color:#111;font-weight:800;padding:4px 12px;border-radius:8px;border:3px solid #111}
+.big{font-size:clamp(44px,13vw,80px);font-weight:900;color:var(--y);font-variant-numeric:tabular-nums;line-height:1}
+.big.max{color:var(--g);animation:b .6s ease-in-out infinite alternate}
+@keyframes b{to{transform:scale(1.12)}}
+.mut{color:var(--mut)}
+.shop details{background:var(--card);border-radius:14px;margin-bottom:10px}
+.shop summary{padding:14px;font-weight:800;font-size:18px;cursor:pointer;list-style:none}
+.shop summary::after{content:"▾";float:right;color:var(--y)}
+.items{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:0 10px 10px}
+.item{border:2px solid var(--line);background:#101215;color:var(--tx);border-radius:12px;padding:10px;text-align:left}
+.item em{font-style:normal;font-size:30px;display:block}
+.item span{color:var(--y);font-weight:700}
+.item:active{background:#3a3000}
+.chk{background:#fffbe8;color:#222;border-radius:6px;padding:14px;font-family:"Courier New",monospace;position:sticky;bottom:0;box-shadow:0 -4px 14px #000a}
+.chk h3{margin:0 0 6px;text-align:center}
+.row{display:flex;justify-content:space-between;gap:8px;padding:6px 0;border-bottom:1px dashed #aaa;cursor:pointer}
+.tot{display:flex;justify-content:space-between;font-size:22px;font-weight:800;margin-top:8px}
+.chk .btn{margin-top:8px}
+.rm{animation:rm .5s forwards}
+@keyframes rm{to{opacity:0;transform:translateY(-30px)}}
+.paid{position:fixed;inset:0;z-index:9;background:#000b;display:none;align-items:center;justify-content:center;font-size:30px;font-weight:900;color:var(--g);text-align:center}
+.paid.on{display:flex}
+.paid div{background:var(--card);padding:30px 40px;border-radius:20px;border:3px solid var(--g)}
+.paid b{display:block;font-size:70px}
+</style>
+</head>
+<body>
+<div class="top"><div>⛽ АЗС «БЕНЗИН» <span id="clk"></span></div></div>
+<div class="tabs"><button class="tab on" id="t1">⛽ Заправка</button><button class="tab" id="t2">🛒 Магазин</button></div>
+
+<main id="m1">
+ <div class="card">
+  <label>Номер машины</label>
+  <input id="plate" placeholder="А123ВС77" maxlength="10" autocomplete="off">
+  <label>Топливо</label>
+  <div class="fuels" id="fuels"></div>
+  <label>Объём бака, л</label>
+  <input id="cap" type="number" inputmode="decimal" value="50">
+  <label>Сколько литров ещё осталось в баке</label>
+  <input id="left" type="number" inputmode="decimal" placeholder="например 12">
+  <div class="need">Нужно долить<b id="need">—</b><span class="mut" id="sum"></span></div>
+  <div class="err" id="err"></div>
+  <button class="btn" id="go">Продолжить ▶</button>
+ </div>
+</main>
+
+<main id="m2" class="shop" style="display:none">
+ <div id="cats"></div>
+ <div class="chk">
+  <h3>КАССОВЫЙ ЧЕК</h3>
+  <div id="rows"><div style="text-align:center;color:#777">Чек пуст. Выберите товары.</div></div>
+  <div class="tot"><span>ИТОГО</span><span id="total">0 ₽</span></div>
+  <button class="btn g" id="pay" disabled>💳 Оплатить</button>
+ </div>
+</main>
+
+<div class="fill" id="fill">
+ <h2 id="ftitle">Идёт заправка…</h2>
+ <div class="fbody">
+  <div class="tank" id="tank"><div id="lvl"></div></div>
+  <div class="info">
+   <div class="pl" id="fpl"></div>
+   <div class="mut">В баке сейчас</div>
+   <div class="big" id="cur">0.0</div>
+   <div class="mut" id="fmeta"></div>
+  </div>
+ </div>
+ <button class="btn" id="done" style="display:none">Готово</button>
+</div>
+
+<div class="paid" id="paid"><div><b>✅</b>Оплата прошла<br><small id="paidsum" style="font-size:20px;color:#ccc"></small></div></div>
+
+<script>
+const $=id=>document.getElementById(id);
+const FUELS=[["АИ-92",58],["АИ-95",63],["АИ-98",78],["ДТ",66]];
+const SHOP={"🥤 Напитки":[["Вода 0.5",60,"💧"],["Кола",110,"🥤"],["Энергетик",150,"⚡"],["Кофе",120,"☕"]],
+"🍫 Снеки":[["Шоколад",90,"🍫"],["Чипсы",130,"🥔"],["Сухарики",70,"🍞"],["Орешки",100,"🥜"]],
+"🌭 Горячее":[["Хот-дог",140,"🌭"],["Бургер",210,"🍔"],["Пирожок",80,"🥟"],["Чай",70,"🍵"]],
+"🚗 Для авто":[["Омывайка",250,"🧴"],["Масло 1л",650,"🛢️"],["Ароматизатор",180,"🌲"],["Салфетки",90,"🧻"]]};
+let fuel=1,check=[],raf=0;
+// clock
+setInterval(()=>$("clk").textContent=new Date().toLocaleTimeString("ru",{hour:"2-digit",minute:"2-digit"}),1000);
+// tabs
+function tab(n){$("m1").style.display=n==1?"":"none";$("m2").style.display=n==2?"":"none";$("t1").classList.toggle("on",n==1);$("t2").classList.toggle("on",n==2)}
+$("t1").onclick=()=>tab(1);$("t2").onclick=()=>tab(2);
+// fuel setup
+$("fuels").innerHTML=FUELS.map((f,i)=>`<button class="fuel" data-i="${i}">${f[0]}<small>${f[1]} ₽/л</small></button>`).join("");
+$("fuels").onclick=e=>{const b=e.target.closest(".fuel");if(b){fuel=+b.dataset.i;upd()}};
+function upd(){
+ document.querySelectorAll(".fuel").forEach((b,i)=>b.classList.toggle("on",i==fuel));
+ const c=parseFloat($("cap").value),l=parseFloat($("left").value);
+ if(c>0&&l>=0&&l<=c){const n=c-l;$("need").textContent=n.toFixed(1)+" л";$("sum").textContent="≈ "+Math.round(n*FUELS[fuel][1])+" ₽"}
+ else{$("need").textContent="—";$("sum").textContent=""}
+}
+["cap","left"].forEach(i=>$(i).oninput=upd);upd();
+// start fueling
+$("go").onclick=()=>{
+ const p=$("plate").value.trim().toUpperCase(),c=parseFloat($("cap").value),l=parseFloat($("left").value);
+ if(!p)return $("err").textContent="Введите номер машины";
+ if(!(c>0))return $("err").textContent="Укажите объём бака";
+ if(isNaN(l)||l<0)return $("err").textContent="Введите остаток бензина";
+ if(l>=c)return $("err").textContent="Остаток должен быть меньше объёма бака";
+ $("err").textContent="";run(p,c,l)
+};
+function run(p,c,l){
+ $("fill").classList.add("on");$("done").style.display="none";$("ftitle").textContent="Идёт заправка…";
+ $("fpl").textContent=p;$("fmeta").textContent=FUELS[fuel][0]+" · бак "+c+" л";
+ const t=$("tank");t.querySelectorAll("i").forEach(x=>x.remove());
+ for(let k=1;k<4;k++){const i=document.createElement("i");i.style.bottom=k*25+"%";t.appendChild(i)}
+ const rate=2,t0=performance.now();$("cur").classList.remove("max");
+ cancelAnimationFrame(raf);
+ (function f(now){
+  const v=Math.min(c,l+rate*(now-t0)/1000);
+  $("cur").textContent=v.toFixed(1);$("lvl").style.height=(v/c*100)+"%";
+  if(v<c)raf=requestAnimationFrame(f);
+  else{$("cur").textContent="MAX";$("cur").classList.add("max");$("ftitle").textContent="Бак полон ✔";$("done").style.display=""}
+ })(t0);
+}
+$("done").onclick=()=>{$("fill").classList.remove("on");$("plate").value="";$("left").value="";upd()};
+// shop
+$("cats").innerHTML=Object.entries(SHOP).map(([k,v],ci)=>`<details><summary>${k}</summary><div class="items">${v.map((x,i)=>`<button class="item" data-c="${k}" data-i="${i}"><em>${x[2]}</em>${x[0]}<br><span>${x[1]} ₽</span></button>`).join("")}</div></details>`).join("");
+$("cats").onclick=e=>{const b=e.target.closest(".item");if(!b)return;const x=SHOP[b.dataset.c][b.dataset.i];check.push({n:x[0],p:x[1],e:x[2]});draw()};
+function draw(){
+ $("rows").innerHTML=check.length?check.map((x,i)=>`<div class="row" data-i="${i}"><span>${x.e} ${x.n}</span><span>${x.p} ₽ ✕</span></div>`).join(""):'<div style="text-align:center;color:#777">Чек пуст. Выберите товары.</div>';
+ const s=check.reduce((a,x)=>a+x.p,0);$("total").textContent=s+" ₽";$("pay").disabled=!check.length;
+}
+$("rows").onclick=e=>{const r=e.target.closest(".row");if(r){check.splice(+r.dataset.i,1);draw()}};
+$("pay").onclick=()=>{
+ const s=check.reduce((a,x)=>a+x.p,0);
+ document.querySelectorAll(".row").forEach(r=>r.classList.add("rm"));
+ $("paidsum").textContent="Сумма: "+s+" ₽";$("paid").classList.add("on");
+ setTimeout(()=>{check=[];draw();$("paid").classList.remove("on")},1400);
+};
+</script>
+</body>
+</html>
